@@ -102,6 +102,8 @@ fn windows_bom_is_accepted_only_at_the_start() {
     let middle = stdin(&["fit", "-"], b"[1]\r\n\xef\xbb\xbf[2]\r\n");
     assert!(plain.status.success() && marked.status.success());
     assert_eq!(plain.stdout, marked.stdout);
+    let twice = stdin(&["fit", "-"], b"\xef\xbb\xbf\xef\xbb\xbf[1]\r\n[2]\r\n");
+    assert_eq!(twice.stdout, plain.stdout);
     assert_eq!(middle.status.code(), Some(1));
 }
 
