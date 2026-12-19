@@ -1,0 +1,6 @@
+/target/
+/reports/
+/profile.json
+*.local.jsonl
+.DS_Store
+.env
