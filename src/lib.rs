@@ -26,7 +26,12 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { bins: 10, epsilon: 0.001, psi_threshold: 0.25, cosine_threshold: 0.1 }
+        Self {
+            bins: 10,
+            epsilon: 0.001,
+            psi_threshold: 0.25,
+            cosine_threshold: 0.1,
+        }
     }
 }
 
@@ -86,7 +91,11 @@ pub fn check(profile: &Profile, reader: impl BufRead) -> Result<Report, String> 
     let config = profile.config;
     let width = profile.axes.len();
     let mut sums = vec![Sum::default(); width];
-    let mut hist: Vec<_> = profile.axes.iter().map(|a| vec![0; a.counts.len()]).collect();
+    let mut hist: Vec<_> = profile
+        .axes
+        .iter()
+        .map(|a| vec![0; a.counts.len()])
+        .collect();
     let n = input::scan(reader, Some(width), |row| {
         for (j, &x) in row.iter().enumerate() {
             sums[j].add(x);
@@ -98,15 +107,24 @@ pub fn check(profile: &Profile, reader: impl BufRead) -> Result<Report, String> 
     let new: Vec<_> = sums.iter().map(|s| s.mean(n)).collect();
     let distance = metrics::cosine(&old, &new);
     let cosine_flagged = distance.is_some_and(|d| d >= config.cosine_threshold);
-    let mut dimensions: Vec<_> = profile.axes.iter().zip(hist).enumerate()
+    let mut dimensions: Vec<_> = profile
+        .axes
+        .iter()
+        .zip(hist)
+        .enumerate()
         .map(|(index, (axis, current_counts))| {
             let psi = metrics::psi(&axis.counts, &current_counts, config.epsilon);
             Dimension {
-                index, psi, flagged: psi >= config.psi_threshold,
-                min: axis.min, upper: axis.upper.clone(),
-                reference_counts: axis.counts.clone(), current_counts,
+                index,
+                psi,
+                flagged: psi >= config.psi_threshold,
+                min: axis.min,
+                upper: axis.upper.clone(),
+                reference_counts: axis.counts.clone(),
+                current_counts,
             }
-        }).collect();
+        })
+        .collect();
     dimensions.sort_by(|a, b| b.psi.total_cmp(&a.psi).then(a.index.cmp(&b.index)));
     let flagged_dimensions = dimensions.iter().filter(|d| d.flagged).count();
     let verdict = if cosine_flagged || flagged_dimensions > 0 {
@@ -117,8 +135,14 @@ pub fn check(profile: &Profile, reader: impl BufRead) -> Result<Report, String> 
         Verdict::Stable
     };
     Ok(Report {
-        verdict, config, reference_rows: profile.rows, current_rows: n,
-        centroid_cosine_distance: distance, cosine_flagged, flagged_dimensions,
-        max_psi: dimensions[0].psi, dimensions,
+        verdict,
+        config,
+        reference_rows: profile.rows,
+        current_rows: n,
+        centroid_cosine_distance: distance,
+        cosine_flagged,
+        flagged_dimensions,
+        max_psi: dimensions[0].psi,
+        dimensions,
     })
 }

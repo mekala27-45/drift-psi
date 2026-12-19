@@ -1,0 +1,6 @@
+{
+  "bins": 4,
+  "epsilon": 0.001,
+  "psi_threshold": 0.25,
+  "cosine_threshold": 0.1
+}

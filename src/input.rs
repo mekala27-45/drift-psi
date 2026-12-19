@@ -15,21 +15,37 @@ pub(crate) fn scan(
     loop {
         buf.clear();
         let line = n + 1;
-        let length = reader.by_ref().take((MAX_LINE + 1) as u64).read_until(b'\n', &mut buf)
+        let length = reader
+            .by_ref()
+            .take((MAX_LINE + 1) as u64)
+            .read_until(b'\n', &mut buf)
             .map_err(|e| format!("line {line}: {e}"))?;
-        if length == 0 { break; }
-        if length > MAX_LINE { return Err(format!("line {line}: exceeds 1 MiB")); }
-        let row: Vec<f64> = serde_json::from_slice(&buf)
-            .map_err(|e| format!("line {line}, column {}: expected a numeric JSON array", e.column()))?;
+        if length == 0 {
+            break;
+        }
+        if length > MAX_LINE {
+            return Err(format!("line {line}: exceeds 1 MiB"));
+        }
+        let row: Vec<f64> = serde_json::from_slice(&buf).map_err(|e| {
+            format!(
+                "line {line}, column {}: expected a numeric JSON array",
+                e.column()
+            )
+        })?;
         if !(1..=MAX_DIMS).contains(&row.len()) {
             return Err(format!("line {line}: expected 1 to {MAX_DIMS} coordinates"));
         }
         let dims = *width.get_or_insert(row.len());
         if row.len() != dims {
-            return Err(format!("line {line}: expected {dims} coordinates, got {}", row.len()));
+            return Err(format!(
+                "line {line}: expected {dims} coordinates, got {}",
+                row.len()
+            ));
         }
         if let Some(j) = row.iter().position(|&x| !valid_value(x)) {
-            return Err(format!("line {line}: invalid or out-of-range coordinate {j}"));
+            return Err(format!(
+                "line {line}: invalid or out-of-range coordinate {j}"
+            ));
         }
         if n == 1_000_000_000 {
             return Err("batch exceeds one billion rows".into());
@@ -37,6 +53,8 @@ pub(crate) fn scan(
         visit(&row)?;
         n += 1;
     }
-    if n == 0 { return Err("empty embedding batch".into()); }
+    if n == 0 {
+        return Err("empty embedding batch".into());
+    }
     Ok(n)
 }

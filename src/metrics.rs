@@ -45,10 +45,16 @@ pub(crate) fn psi(a: &[usize], b: &[usize], epsilon: f64) -> f64 {
     let norm = 1.0 + a.len() as f64 * epsilon;
     let shares = |counts: &[usize]| {
         let n = counts.iter().sum::<usize>() as f64;
-        counts.iter().map(|&v| (v as f64 / n + epsilon) / norm).collect::<Vec<_>>()
+        counts
+            .iter()
+            .map(|&v| (v as f64 / n + epsilon) / norm)
+            .collect::<Vec<_>>()
     };
-    shares(a).into_iter().zip(shares(b))
-        .map(|(p, q)| (q - p) * (q / p).ln()).sum()
+    shares(a)
+        .into_iter()
+        .zip(shares(b))
+        .map(|(p, q)| (q - p) * (q / p).ln())
+        .sum()
 }
 
 #[cfg(test)]
@@ -82,7 +88,9 @@ mod tests {
     #[test]
     fn mean_retains_a_small_term_after_cancellation() {
         let mut sum = Sum::default();
-        for x in [1e90, 3.0, -1e90] { sum.add(x); }
+        for x in [1e90, 3.0, -1e90] {
+            sum.add(x);
+        }
         assert_eq!(sum.mean(3), 1.0);
     }
 }

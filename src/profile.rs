@@ -40,27 +40,45 @@ impl Axis {
             counts[i + 1] = end - seen;
             seen = end;
         }
-        Self { min, upper, counts, mean }
+        Self {
+            min,
+            upper,
+            counts,
+            mean,
+        }
     }
 
     pub fn bin(&self, x: f64) -> usize {
-        if x < self.min { 0 } else { 1 + self.upper.partition_point(|&bound| bound < x) }
+        if x < self.min {
+            0
+        } else {
+            1 + self.upper.partition_point(|&bound| bound < x)
+        }
     }
 
     fn valid(&self, n: usize, bins: usize) -> bool {
-        if self.upper.is_empty() || self.upper.len() > bins
+        if self.upper.is_empty()
+            || self.upper.len() > bins
             || self.counts.len() != self.upper.len() + 2
-            || !valid_value(self.min) || !valid_value(self.mean)
+            || !valid_value(self.min)
+            || !valid_value(self.mean)
             || self.upper.iter().any(|&x| !valid_value(x))
             || self.upper.windows(2).any(|pair| pair[0] >= pair[1])
         {
             return false;
         }
         let last = self.upper.len();
-        if self.min > self.upper[0] || self.mean < self.min || self.mean > self.upper[last - 1]
-            || self.counts[0] != 0 || self.counts[last + 1] != 0
+        if self.min > self.upper[0]
+            || self.mean < self.min
+            || self.mean > self.upper[last - 1]
+            || self.counts[0] != 0
+            || self.counts[last + 1] != 0
             || self.counts[1..=last].contains(&0)
-            || self.counts.iter().try_fold(0usize, |sum, &x| sum.checked_add(x)) != Some(n)
+            || self
+                .counts
+                .iter()
+                .try_fold(0usize, |sum, &x| sum.checked_add(x))
+                != Some(n)
         {
             return false;
         }
@@ -84,8 +102,10 @@ impl Profile {
     /// Validate profiles loaded from storage before accepting any current rows.
     pub fn validate(&self) -> Result<(), String> {
         self.config.validate()?;
-        if self.version != VERSION || !(1..=MAX_DIMS).contains(&self.axes.len())
-            || self.rows == 0 || self.rows > MAX_CELLS / self.axes.len()
+        if self.version != VERSION
+            || !(1..=MAX_DIMS).contains(&self.axes.len())
+            || self.rows == 0
+            || self.rows > MAX_CELLS / self.axes.len()
         {
             return Err("unsupported profile version or shape".into());
         }
@@ -117,9 +137,17 @@ pub fn fit(reader: impl BufRead, config: Config) -> Result<Profile, String> {
         }
         Ok(())
     })?;
-    let axes = columns.into_iter().zip(sums)
-        .map(|(col, sum)| Axis::fit(col, config.bins, sum)).collect();
-    Ok(Profile { version: VERSION, config, rows, axes })
+    let axes = columns
+        .into_iter()
+        .zip(sums)
+        .map(|(col, sum)| Axis::fit(col, config.bins, sum))
+        .collect();
+    Ok(Profile {
+        version: VERSION,
+        config,
+        rows,
+        axes,
+    })
 }
 
 #[cfg(test)]
@@ -128,11 +156,21 @@ mod tests {
 
     #[test]
     fn exact_edges_and_both_tails_are_distinct() {
-        let p = fit(&b"[0]\n[1]\n[2]\n[3]"[..], Config { bins: 2, ..Config::default() }).unwrap();
+        let p = fit(
+            &b"[0]\n[1]\n[2]\n[3]"[..],
+            Config {
+                bins: 2,
+                ..Config::default()
+            },
+        )
+        .unwrap();
         let axis = &p.axes[0];
         assert_eq!(axis.upper, [1.0, 3.0]);
         assert_eq!(axis.counts, [0, 2, 2, 0]);
-        assert_eq!([-1., 0., 1., 2., 3., 4.].map(|x| axis.bin(x)), [0, 1, 1, 2, 2, 3]);
+        assert_eq!(
+            [-1., 0., 1., 2., 3., 4.].map(|x| axis.bin(x)),
+            [0, 1, 1, 2, 2, 3]
+        );
     }
 
     #[test]

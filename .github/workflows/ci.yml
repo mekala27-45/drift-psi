@@ -29,3 +29,8 @@ jobs:
           echo END_FORMAT
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --all-targets
+      - run: cargo build --locked --release --bin drift-psi --example throughput
+      - name: Compare CLI and saved profiles with Python
+        run: python3 verification/oracle.py target/release/drift-psi
+      - name: Measure JSONL scoring throughput
+        run: target/release/examples/throughput
