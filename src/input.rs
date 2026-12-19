@@ -26,7 +26,13 @@ pub(crate) fn scan(
         if length > MAX_LINE {
             return Err(format!("line {line}: exceeds 1 MiB"));
         }
-        let row: Vec<f64> = serde_json::from_slice(&buf).map_err(|e| {
+        // Windows PowerShell can emit a UTF-8 preamble when starting a pipe.
+        let bytes = if line == 1 {
+            buf.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&buf)
+        } else {
+            &buf
+        };
+        let row: Vec<f64> = serde_json::from_slice(bytes).map_err(|e| {
             format!(
                 "line {line}, column {}: expected a numeric JSON array",
                 e.column()

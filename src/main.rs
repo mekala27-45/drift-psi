@@ -68,7 +68,8 @@ fn read_json<T: DeserializeOwned>(path: &str, limit: u64) -> Result<T, String> {
     if bytes.len() as u64 > limit {
         return Err(format!("{path} exceeds {limit} bytes"));
     }
-    serde_json::from_slice(&bytes).map_err(|e| {
+    let json = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    serde_json::from_slice(json).map_err(|e| {
         format!(
             "invalid JSON or schema in {path} at {}:{}",
             e.line(),

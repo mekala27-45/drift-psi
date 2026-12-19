@@ -96,6 +96,16 @@ fn invalid_calls_and_missing_inputs_never_emit_a_report() {
 }
 
 #[test]
+fn windows_bom_is_accepted_only_at_the_start() {
+    let plain = stdin(&["fit", "-"], b"[1]\r\n[2]\r\n");
+    let marked = stdin(&["fit", "-"], b"\xef\xbb\xbf[1]\r\n[2]\r\n");
+    let middle = stdin(&["fit", "-"], b"[1]\r\n\xef\xbb\xbf[2]\r\n");
+    assert!(plain.status.success() && marked.status.success());
+    assert_eq!(plain.stdout, marked.stdout);
+    assert_eq!(middle.status.code(), Some(1));
+}
+
+#[test]
 fn errors_do_not_echo_embedding_values() {
     let out = stdin(&["fit", "-"], b"[123456.7, \"private\"]");
     assert_eq!(out.status.code(), Some(1));
