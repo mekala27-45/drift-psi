@@ -27,6 +27,7 @@ jobs:
           echo BEGIN_FORMAT
           git diff --no-color -- '*.rs'
           echo END_FORMAT
+      - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked --all-targets
       - run: cargo build --locked --release --bin drift-psi --example throughput
@@ -34,3 +35,34 @@ jobs:
         run: python3 verification/oracle.py target/release/drift-psi
       - name: Measure JSONL scoring throughput
         run: target/release/examples/throughput
+      - name: Exercise the offline report in Chrome
+        run: python3 verification/report.py target/release/drift-psi reports
+      - name: Capture the reference example
+        run: |
+          echo BEGIN_PREVIEW
+          base64 -w 1500 reports/preview.png
+          echo END_PREVIEW
+          echo BEGIN_REPORT
+          cat reports/drift-report.json
+          echo END_REPORT
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Test the CLI with Windows PowerShell
+        shell: powershell
+        run: |
+          cargo build --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          .\target\debug\drift-psi.exe fit examples/reference.jsonl --config examples/config.json --out profile.json
+          if ($LASTEXITCODE -ne 0) { throw 'Fit failed' }
+          Get-Content -LiteralPath examples/current.jsonl | .\target\debug\drift-psi.exe check profile.json - --gate --out result.json
+          if ($LASTEXITCODE -ne 2) { throw 'Expected drift exit code 2' }
+          $report = Get-Content -LiteralPath result.json -Raw | ConvertFrom-Json
+          if ($report.verdict -ne 'drift' -or $report.flagged_dimensions -ne 1) { throw 'Wrong report' }
+          Write-Output "PowerShell $($PSVersionTable.PSVersion) verified the drift gate"
+          exit 0

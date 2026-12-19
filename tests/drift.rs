@@ -49,7 +49,11 @@ fn constant_coordinate_can_shift_without_rotation() {
 
 #[test]
 fn cosine_alone_can_trigger_at_the_exact_limit() {
-    let cfg = Config { psi_threshold: 100., cosine_threshold: 1., ..Config::default() };
+    let cfg = Config {
+        psi_threshold: 100.,
+        cosine_threshold: 1.,
+        ..Config::default()
+    };
     let p = fit(&b"[1,0]"[..], cfg).unwrap();
     let r = check(&p, &b"[0,1]"[..]).unwrap();
     assert_eq!(r.flagged_dimensions, 0);
@@ -60,7 +64,10 @@ fn cosine_alone_can_trigger_at_the_exact_limit() {
 #[test]
 fn psi_threshold_is_inclusive() {
     let score = run("[7]", "[9]").max_psi;
-    let cfg = Config { psi_threshold: score, ..Config::default() };
+    let cfg = Config {
+        psi_threshold: score,
+        ..Config::default()
+    };
     let p = fit(&b"[7]"[..], cfg).unwrap();
     assert_eq!(check(&p, &b"[9]"[..]).unwrap().verdict, Verdict::Drift);
 }
@@ -69,16 +76,32 @@ fn psi_threshold_is_inclusive() {
 fn ties_sort_by_dimension_and_unequal_batches_are_allowed() {
     let r = run("[2,2,2]", "[2,2,2]\n[2,2,2]");
     assert_eq!(r.verdict, Verdict::Stable);
-    assert_eq!(r.dimensions.iter().map(|d| d.index).collect::<Vec<_>>(), [0, 1, 2]);
+    assert_eq!(
+        r.dimensions.iter().map(|d| d.index).collect::<Vec<_>>(),
+        [0, 1, 2]
+    );
 }
 
 #[test]
 fn rejects_malformed_rows_and_width_changes() {
-    for bad in ["", "\n", "[]", "[1]\n[2,3]", "[NaN]", "[1e999]", "[1e101]", "[null]", "[true]", "[\"1\"]"] {
+    for bad in [
+        "",
+        "\n",
+        "[]",
+        "[1]\n[2,3]",
+        "[NaN]",
+        "[1e999]",
+        "[1e101]",
+        "[null]",
+        "[true]",
+        "[\"1\"]",
+    ] {
         assert!(fit(bad.as_bytes(), Config::default()).is_err(), "{bad}");
     }
     let p = fit(&b"[1,2]"[..], Config::default()).unwrap();
-    assert!(check(&p, &b"[1,2]\n[3]"[..]).unwrap_err().contains("line 2"));
+    assert!(check(&p, &b"[1,2]\n[3]"[..])
+        .unwrap_err()
+        .contains("line 2"));
     assert!(check(&p, &b""[..]).is_err());
 }
 
@@ -87,7 +110,9 @@ fn input_limits_apply_before_scoring() {
     let wide = serde_json::to_vec(&vec![0; 4097]).unwrap();
     assert!(fit(&wide[..], Config::default()).is_err());
     let long = vec![b' '; 1_048_577];
-    assert!(fit(&long[..], Config::default()).unwrap_err().contains("1 MiB"));
+    assert!(fit(&long[..], Config::default())
+        .unwrap_err()
+        .contains("1 MiB"));
 }
 
 #[test]
@@ -103,12 +128,18 @@ fn damaged_profiles_are_rejected_before_reading_rows() {
     let p = fit(&b"[1]\n[2]"[..], Config::default()).unwrap();
     let original = serde_json::to_value(p).unwrap();
     for (path, bad) in [
-        ("/version", json!(2)), ("/rows", json!(0)), ("/axes", json!([])),
-        ("/axes/0/upper", json!([2, 1])), ("/axes/0/upper", json!([1, 1])),
-        ("/axes/0/counts", json!([1, 1])), ("/axes/0/counts", json!([0, 1, 2, 0])),
+        ("/version", json!(2)),
+        ("/rows", json!(0)),
+        ("/axes", json!([])),
+        ("/axes/0/upper", json!([2, 1])),
+        ("/axes/0/upper", json!([1, 1])),
+        ("/axes/0/counts", json!([1, 1])),
+        ("/axes/0/counts", json!([0, 1, 2, 0])),
         ("/axes/0/counts", json!([0, usize::MAX, 1, 0])),
-        ("/axes/0/counts", json!([1, 0, 1, 0])), ("/axes/0/mean", json!(4)),
-        ("/config/epsilon", json!(0)), ("/config/bins", json!(65)),
+        ("/axes/0/counts", json!([1, 0, 1, 0])),
+        ("/axes/0/mean", json!(4)),
+        ("/config/epsilon", json!(0)),
+        ("/config/bins", json!(65)),
     ] {
         let mut data: Value = original.clone();
         *data.pointer_mut(path).unwrap() = bad;
@@ -121,10 +152,22 @@ fn damaged_profiles_are_rejected_before_reading_rows() {
 #[test]
 fn configuration_is_strict() {
     for bad in [
-        Config { bins: 1, ..Config::default() },
-        Config { epsilon: f64::NAN, ..Config::default() },
-        Config { psi_threshold: f64::INFINITY, ..Config::default() },
-        Config { cosine_threshold: 2.1, ..Config::default() },
+        Config {
+            bins: 1,
+            ..Config::default()
+        },
+        Config {
+            epsilon: f64::NAN,
+            ..Config::default()
+        },
+        Config {
+            psi_threshold: f64::INFINITY,
+            ..Config::default()
+        },
+        Config {
+            cosine_threshold: 2.1,
+            ..Config::default()
+        },
     ] {
         assert!(bad.validate().is_err());
     }

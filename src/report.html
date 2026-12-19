@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Embedding drift | drift-psi</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:light;--paper:#f5f6f8;--ink:#192536;--gray:#59687b;--rule:#dfe4eb;
+  --a:#7963ce;--b:#138276;--flag:#a53816;--soft:#ffefe6;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums
+}
+body,h1,h2,p{margin:0}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid #d4dbe4;border-radius:8px;background:white}
+button:hover{background:#f1f4f8}
+button:focus-visible,input:focus-visible{outline:3px solid #4863be;outline-offset:2px}
+.wrap{width:min(91%,1220px);margin:auto}
+.line,.brand,.group,.legend,.pill,.btn,.barrow{display:flex;align-items:center;gap:10px}
+.line{justify-content:space-between;flex-wrap:wrap}
+header{background:white;border-bottom:1px solid var(--rule)}
+header .wrap{min-height:68px}
+.brand{font-size:22px;font-weight:690;letter-spacing:-.8px}
+.brand svg{width:34px;height:34px}
+.group,.legend{flex-wrap:wrap}
+.btn{padding:8px 13px;font-size:13px;font-weight:580}
+.local,.small,footer,.sub{color:var(--gray);font-size:13px}
+.local{margin-right:14px}
+.intro{margin:30px 0 23px}
+h1{font-size:clamp(26px,3vw,35px);letter-spacing:-1.2px;line-height:1.2}
+.sub{margin-top:8px;font-size:14px}
+.pill{display:inline-flex;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;color:#146552;background:#e3f6ef;gap:6px}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.warn{color:var(--flag);background:var(--soft)}
+.pill.unknown{color:#68531c;background:#fbf0c4}
+.kpis,.panes{display:grid;gap:18px}
+.kpis{grid-template-columns:repeat(3,1fr);margin-bottom:20px}
+.card{background:white;border:1px solid var(--rule);border-radius:15px;box-shadow:0 2px 3px #27304505;overflow:hidden;min-width:0}
+.kpis .card{padding:18px 23px 17px}
+.card h2{font-size:17px;letter-spacing:-.35px;font-weight:650}
+.kpis h2{font-size:14px;color:#46546a;font-weight:550;letter-spacing:0}
+.value{font-size:30px;font-weight:635;line-height:1.4;letter-spacing:-1px;margin:4px 0}
+.value span{font-size:18px;color:#687487;font-weight:450;letter-spacing:0}
+.hot{color:var(--flag)}
+.panes{grid-template-columns:minmax(350px, .87fr) minmax(0,1.3fr);align-items:start}
+.section{padding:18px 22px;min-height:67px;border-bottom:1px solid var(--rule)}
+label{font-size:12px;color:var(--gray);display:flex;align-items:center;gap:6px;cursor:pointer}
+input{accent-color:#1b655e;width:15px;height:15px}
+.labels,.entry{display:grid;align-items:center;grid-template-columns:68px minmax(60px,1fr) 73px;gap:16px;padding:0 22px}
+.labels{height:38px;background:#fafbfc;color:var(--gray);font-size:12px}
+.labels .line{gap:2px}
+.labels>:last-child,.entry>:last-child{text-align:right}
+#rows{max-height:360px;overflow-y:auto}
+.entry{width:100%;min-height:55px;border-radius:0;border:0;border-top:1px solid #e9edf2;font-size:13px;text-align:left}
+.entry[aria-pressed="true"]{background:#f0f1fc;box-shadow:inset 3px 0 var(--a)}
+.entry:focus-visible{outline-offset:-3px}
+.entry b{font-weight:620}
+.track{position:relative;background:#e6eaf1;height:8px;border-radius:3px}
+.track:after{position:absolute;content:"";left:var(--mark);width:1px;top:-4px;height:16px;background:#4a5668}
+.fill{display:block;height:100%;border-radius:3px;background:#8a9db8}
+.fill.alert{background:#dc6833}
+.axis{font-family:ui-monospace,Consolas,monospace}
+.caption{font-size:12px;color:var(--gray);padding:14px 22px;border-top:1px solid var(--rule)}
+.tick{display:inline-block;height:12px;border-left:2px solid #4a5668;vertical-align:middle;margin-right:6px}
+.plot{padding:18px 22px 20px}
+.legend{font-size:12px;color:var(--gray);gap:16px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.a{background:var(--a)}.b{background:var(--b)}
+#bars{max-height:370px;overflow:auto;margin:12px 0 13px}
+.bin{display:grid;grid-template-columns:125px 1fr;align-items:center;gap:14px;padding:5px 0}
+.range{font:12px/1.4 ui-monospace,Consolas,monospace;color:#435169;overflow-wrap:anywhere}
+.barrow{height:17px;font-size:12px;gap:8px;justify-content:space-between}
+.barrow .rail{flex:1;background:#f2f4f8;height:9px;border-radius:3px}
+.barrow i{display:block;height:100%;border-radius:3px}
+.barrow span{width:57px;text-align:right}
+.explain{background:#f4f6f9;color:#40536a;padding:12px 15px;border-radius:8px;font-size:13px}
+footer{padding:20px 0 32px;line-height:1.6}
+.empty{padding:24px;color:var(--gray)}
+@media(max-width:920px){
+  .panes{grid-template-columns:1fr}
+  .kpis{gap:10px}
+  .kpis .card{padding:14px}
+  .value{font-size:24px}
+  #rows{max-height:248px}
+}
+@media(max-width:650px){
+  .local{display:none}
+  .wrap{width:94%}
+  .intro{margin:22px 0 18px}
+  .kpis{grid-template-columns:1fr}
+  .kpis .card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 7px;padding:10px 15px}
+  .value{grid-column:2;grid-row:1/3;font-size:21px}
+  .small{font-size:12px}
+  .section,.plot{padding:14px}
+  .labels,.entry{grid-template-columns:50px 1fr 62px;gap:10px;padding:0 14px}
+  .bin{grid-template-columns:86px 1fr;gap:7px}
+  .legend{gap:10px}
+  .sub{font-size:13px}
+  .pill{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap line">
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#202c40"/>
+    <path d="M9 24V14M15 24V8M21 24v-6M27 24V11" stroke="#b1a4ff" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M21 24v-6M27 24V11" stroke="#68debf" stroke-width="3.4" stroke-linecap="round"/>
+  </svg>drift-psi</div>
+  <div class="group"><span class="local">Offline report</span><button id="save" class="btn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save JSON</button></div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div class="group"><h1>Embedding drift</h1><span class="pill" id="verdict"></span></div>
+    <p class="sub" id="size"></p>
+  </div>
+  <section class="kpis" aria-label="Overview">
+    <div class="card"><h2>Peak PSI</h2><div class="value" id="peak"></div><p class="small" id="peak-note"></p></div>
+    <div class="card"><h2>Centroid cosine distance</h2><div class="value" id="cos"></div><p class="small" id="cos-note"></p></div>
+    <div class="card"><h2>Flagged dimensions</h2><div class="value" id="count"></div><p class="small" id="count-note"></p></div>
+  </section>
+  <div class="panes">
+    <section class="card">
+      <div class="line section"><h2>Dimensions</h2><label><input type="checkbox" id="only">Flagged only</label></div>
+      <div class="labels"><span>Index</span><span class="line"><span>0</span><span id="scale"></span></span><span>PSI</span></div>
+      <div id="rows"></div>
+      <div class="caption"><span class="tick"></span><span id="threshold"></span></div>
+    </section>
+    <section class="card" id="inspect" aria-live="polite">
+      <div class="line section"><h2 id="selected"></h2><span id="status" class="pill"></span></div>
+      <div class="plot">
+        <div class="line"><div class="legend"><span><i class="a"></i>Reference</span><span><i class="b"></i>Current</span></div>
+          <span class="small">Share of vectors</span></div>
+        <div id="bars"></div><p class="explain" id="explain"></p>
+      </div>
+    </section>
+  </div>
+  <footer id="notes"></footer>
+</main>
+<noscript>Enable JavaScript to inspect this offline report.</noscript>
+<script type="application/json" id="data">__DRIFT_REPORT__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const report = JSON.parse(el("data").textContent);
+const { dimensions: dims, config, centroid_cosine_distance: distance } = report;
+const number = n => n.toLocaleString("en-US");
+const compact = n => Number(n.toPrecision(5)).toString();
+const score = n => n > 0 && n < 0.0001 ? n.toExponential(2) : n.toFixed(4);
+const percent = n => (n*100).toFixed(1)+"%";
+const set = (id, s) => { el(id).textContent = s; };
+const text = { drift: "Drift detected", stable: "Within thresholds", indeterminate: "Inconclusive" };
+set("verdict", text[report.verdict]);
+if (report.verdict !== "stable") el("verdict").classList.add(report.verdict === "drift" ? "warn" : "unknown");
+set("size", number(report.reference_rows)+" reference vectors   ·   "+number(report.current_rows)+" current vectors   ·   "+number(dims.length)+" dimensions");
+set("peak", score(report.max_psi));
+if (dims[0].flagged) el("peak").classList.add("hot");
+set("peak-note", "Dimension "+dims[0].index+" · Limit "+config.psi_threshold);
+set("cos", distance === null ? "Undefined" : score(distance));
+if (report.cosine_flagged) el("cos").classList.add("hot");
+set("cos-note", distance === null ? "At least one centroid is zero" :
+  (report.cosine_flagged ? "At or above " : "Below ")+config.cosine_threshold+" limit");
+el("count").innerHTML = report.flagged_dimensions+' <span> / '+number(dims.length)+'</span>';
+set("count-note", "PSI at or above "+config.psi_threshold);
+set("notes", "Both batches use the reference bins. The first and last bins count values outside the reference range. Smoothing ε = "+config.epsilon+".");
+const limit = config.psi_threshold;
+const scale = Math.max(report.max_psi, limit);
+set("scale", compact(scale));
+set("threshold", "PSI threshold "+limit+" · Highest score first");
+const index = n => String(n).padStart(2, "0");
+let current = dims[0];
+function range(d, i) {
+  const edges = d.upper;
+  if (i === 0) return "< "+compact(d.min);
+  if (i > edges.length) return "> "+compact(edges.at(-1));
+  if (i === 1 && edges[0] === d.min) return "= "+compact(d.min);
+  const start = i === 1 ? d.min : edges[i-2];
+  return (i === 1 ? "[" : "(")+compact(start)+", "+compact(edges[i-1])+"]";
+}
+function inspect(d) {
+  current = d;
+  for (const b of el("rows").children) b.setAttribute("aria-pressed", String(+b.dataset.index === d.index));
+  set("selected", "Dimension "+d.index);
+  el("status").classList.toggle("warn", d.flagged);
+  set("status", d.flagged ? "PSI alert" : "Below limit");
+  const a = d.reference_counts.map(x => x/report.reference_rows);
+  const b = d.current_counts.map(x => x/report.current_rows);
+  const max = Math.max(...a,...b);
+  function bar(value, count, group) {
+    const tag = group === "a" ? "Reference" : "Current";
+    return '<div class="barrow" title="'+tag+' · '+number(count)+' vectors"><div class="rail"><i class="'+group+'" style="width:'+value/max*100+'%"></i></div><span aria-label="'+tag+' '+percent(value)+'">'+percent(value)+'</span></div>';
+  }
+  el("bars").innerHTML = a.map((p,i) => '<div class="bin"><div class="range">'+range(d,i)+'</div><div>'+
+    bar(p,d.reference_counts[i],"a")+bar(b[i],d.current_counts[i],"b")+'</div></div>').join("");
+  const changes = a.map((p,i) => Math.abs(b[i]-p));
+  const peak = changes.indexOf(Math.max(...changes));
+  const tail = d.current_counts[0]+d.current_counts.at(-1);
+  set("explain", (changes[peak] === 0 ? "Both batches have the same bin shares." :
+    "Largest change in bin "+range(d,peak)+" from "+percent(a[peak])+" to "+percent(b[peak])+".")+
+    " "+number(tail)+" of "+number(report.current_rows)+" current vectors fall outside the reference range.");
+}
+function render() {
+  const visible = dims.filter(d => !el("only").checked || d.flagged);
+  const list = el("rows");
+  list.replaceChildren();
+  el("inspect").hidden = visible.length === 0;
+  if (!visible.length) {
+    list.innerHTML = '<p class="empty">No dimensions reached the PSI threshold.</p>';
+    return;
+  }
+  for (const d of visible) {
+    const button = document.createElement("button");
+    button.className = "entry";
+    button.dataset.index = d.index;
+    button.setAttribute("aria-label", "Dimension "+d.index+", PSI "+score(d.psi)+(d.flagged ? ", flagged" : ""));
+    button.innerHTML = '<span class="axis">'+index(d.index)+'</span><span class="track" style="--mark:'+limit/scale*100+'%"><i class="fill '+(d.flagged?"alert":"")+'" style="width:'+d.psi/scale*100+'%"></i></span><b class="'+(d.flagged?"hot":"")+'">'+score(d.psi)+'</b>';
+    button.addEventListener("click", () => inspect(d));
+    list.append(button);
+  }
+  inspect(visible.includes(current) ? current : visible[0]);
+}
+el("only").addEventListener("change", render);
+el("save").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+"\n"],{type:"application/json"}));
+  link.download = "drift-report.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+render();
+</script>
+</body>
+</html>
