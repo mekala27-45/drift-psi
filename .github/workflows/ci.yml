@@ -61,9 +61,7 @@ jobs:
           Get-Content -LiteralPath examples/current.jsonl | .\target\debug\drift-psi.exe check profile.json - --gate --out result.json
           if ($LASTEXITCODE -ne 2) { throw 'Expected drift exit code 2' }
           $OutputEncoding = [System.Text.Encoding]::UTF8
-          Get-Content -LiteralPath examples/current.jsonl | python -c 'import sys,pathlib; data=sys.stdin.buffer.read(); print(data[:12].hex()); pathlib.Path(sys.argv[1]).write_bytes(data)' marked.jsonl
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect UTF-8 stream' }
-          .\target\debug\drift-psi.exe check profile.json marked.jsonl --gate --out marked.json
+          Get-Content -LiteralPath examples/current.jsonl | .\target\debug\drift-psi.exe check profile.json - --gate --out marked.json
           if ($LASTEXITCODE -ne 2) { throw 'Expected drift for marked UTF-8' }
           if ((Get-Content -LiteralPath result.json -Raw) -cne (Get-Content -LiteralPath marked.json -Raw)) { throw 'Piped results differ' }
           $report = Get-Content -LiteralPath result.json -Raw | ConvertFrom-Json
